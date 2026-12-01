@@ -85,11 +85,10 @@ pub fn render(frame: &mut Frame, app: &App) {
         .map(|d| d.as_secs_f64())
         .unwrap_or(0.0);
 
-    // Row 1: Playing badge + title
-    render_playinfo(frame, app, &m, now);
-
-    // Rows 3-5: Progress bar (━ / ─ style with volume) & alternating dual-line lyrics
+    // Rows 1, 3-5: Show top song info, progress bar, and lyrics ONLY while actively playing.
+    // When stopped or paused, keep the header completely hidden across all views.
     if app.status.state == PlaybackState::Playing && app.current_song.is_some() {
+        render_playinfo(frame, app, &m, now);
         render_progress_and_lyrics(frame, app, &m);
     }
 
@@ -108,7 +107,7 @@ pub fn render(frame: &mut Frame, app: &App) {
         }
     }
 
-    render_footer(frame, app, &m);
+    render_transient_notice(frame, app, &m);
 }
 
 fn render_playinfo(frame: &mut Frame, app: &App, m: &LayoutMetrics, now: f64) {
@@ -460,7 +459,11 @@ fn render_song_table(
         m.content_width,
     );
 
-    let playing_id = app.current_song.as_ref().map(|s| s.song_id);
+    let playing_id = if app.status.state == PlaybackState::Playing {
+        app.current_song.as_ref().map(|s| s.song_id)
+    } else {
+        None
+    };
 
     for (pos, idx) in (offset..end).enumerate() {
         let row = 9 + pos;
@@ -678,88 +681,36 @@ fn render_qr_view(
     );
 }
 
-/// Subtle bottom status line matching screenshot #2:
-/// Left: toast / playback status + `y 帮助 · h 返回 · q 退出`
-/// Right: `30/100 · 3/10 页`
-fn render_footer(frame: &mut Frame, app: &App, m: &LayoutMetrics) {
-    if m.height < 4 {
+/// Bottom status, shortcut hints, and pagination are hidden across all views;
+/// only transient feedback (toast / Vim numeric prefix / countdown) is shown when active.
+fn render_transient_notice(frame: &mut Frame, app: &App, m: &LayoutMetrics) {
+    if m.height < 2 {
         return;
     }
-    let footer_row = m.height - 2;
-
-    // Optional status/toast row directly above footer
-    let mut upper_spans = Vec::new();
+    let mut spans = Vec::new();
     if let Some(msg) = app.active_toast() {
-        upper_spans.push(Span::styled(format!("{msg}   "), app.theme.play_title));
-    } else if app.status.state == PlaybackState::Playing {
-        upper_spans.push(Span::styled("正在播放", app.theme.hint));
-    } else if app.status.state == PlaybackState::Paused {
-        upper_spans.push(Span::styled("已暂停", app.theme.hint));
+        spans.push(Span::styled(format!("{msg}   "), app.theme.play_title));
     }
     if !app.parser.pending_prefix().is_empty() {
-        upper_spans.push(Span::styled(
-            format!("  :{}", app.parser.pending_prefix()),
+        spans.push(Span::styled(
+            format!(":{}   ", app.parser.pending_prefix()),
             app.theme.play_badge,
         ));
     }
     if let Some(secs) = app.countdown_remaining_secs() {
-        upper_spans.push(Span::styled(
-            format!("  定时退出 {:02}:{:02}", secs / 60, secs % 60),
+        spans.push(Span::styled(
+            format!("定时退出 {:02}:{:02}   ", secs / 60, secs % 60),
             app.theme.play_badge,
         ));
     }
-    if !upper_spans.is_empty() && footer_row > 0 {
-        draw_line(
-            frame,
-            footer_row - 1,
-            m.indented_startcol,
-            upper_spans,
-            m.endcol.saturating_sub(m.indented_startcol),
-        );
+    if spans.is_empty() {
+        return;
     }
-
-    // Bottom navigation hints (left) + pagination info (right)
-    let left_text = "y 帮助  ·  h 返回  ·  q 退出";
-    let right_text = if !app.page.items.is_empty() {
-        let step = effective_step(app, m);
-        let cur_page = app.page.selected / step + 1;
-        let total_pages = app.page.items.len().div_ceil(step);
-        format!(
-            "{}/{}  ·  {}/{} 页",
-            app.page.selected + 1,
-            app.page.items.len(),
-            cur_page,
-            total_pages
-        )
-    } else {
-        String::new()
-    };
-
-    let row_col = m.indented_startcol;
-    let total_w = m.endcol.saturating_sub(row_col);
-    let left_w = left_text.width();
-    let right_w = right_text.width();
-
-    if total_w > left_w + right_w + 2 {
-        let spacer = " ".repeat(total_w - left_w - right_w);
-        draw_line(
-            frame,
-            footer_row,
-            row_col,
-            vec![
-                Span::styled(left_text, app.theme.hint),
-                Span::raw(spacer),
-                Span::styled(right_text, app.theme.hint),
-            ],
-            total_w,
-        );
-    } else {
-        draw_line(
-            frame,
-            footer_row,
-            row_col,
-            vec![Span::styled(left_text, app.theme.hint)],
-            total_w,
-        );
-    }
+    draw_line(
+        frame,
+        m.height - 1,
+        m.indented_startcol,
+        spans,
+        m.endcol.saturating_sub(m.indented_startcol),
+    );
 }
