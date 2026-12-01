@@ -1,7 +1,7 @@
 [package]
 name = "netease-musicbox-daemon"
 description = "Resident Unix domain socket JSON-RPC playback daemon and single-instance lock for netease-musicbox"
-version.workspace = true
+version = "0.5.3"
 edition.workspace = true
 rust-version.workspace = true
 license.workspace = true

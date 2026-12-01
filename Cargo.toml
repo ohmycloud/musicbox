@@ -9,7 +9,6 @@ members = [
 ]
 
 [workspace.package]
-version = "0.5.4"
 edition = "2024"
 rust-version = "1.85"
 license = "MIT"
@@ -19,9 +18,9 @@ keywords = ["netease", "music", "musicbox", "tui", "cli"]
 categories = ["command-line-utilities", "multimedia::audio"]
 
 [workspace.dependencies]
-musicbox-core = { package = "netease-musicbox-core", path = "crates/musicbox-core", version = "0.5.4" }
+musicbox-core = { package = "netease-musicbox-core", path = "crates/musicbox-core", version = "0.5.3" }
 musicbox-player = { package = "netease-musicbox-player", path = "crates/musicbox-player", version = "0.5.4" }
-musicbox-daemon = { package = "netease-musicbox-daemon", path = "crates/musicbox-daemon", version = "0.5.4" }
+musicbox-daemon = { package = "netease-musicbox-daemon", path = "crates/musicbox-daemon", version = "0.5.3" }
 musicbox-tui = { package = "netease-musicbox-tui", path = "crates/musicbox-tui", version = "0.5.4" }
 
 tokio = { version = "1", features = ["full"] }

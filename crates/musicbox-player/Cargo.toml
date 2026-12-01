@@ -1,7 +1,7 @@
 [package]
 name = "netease-musicbox-player"
 description = "Audio playback engine with native Symphonia/Rodio, mpv IPC, and mpg123 backends for netease-musicbox"
-version.workspace = true
+version = "0.5.4"
 edition.workspace = true
 rust-version.workspace = true
 license.workspace = true
