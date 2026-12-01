@@ -952,7 +952,9 @@ impl App {
                     .new_player_list(list_type, self.page.title.clone(), songs)
                     .await;
                 self.at_playing_list = true;
-                let _ = self.engine.play_or_pause(self.page.selected, false).await;
+                if let Err(e) = self.engine.play_or_pause(self.page.selected, false).await {
+                    self.show_toast(e.to_string());
+                }
             }
         } else {
             let _ = self.engine.toggle().await;

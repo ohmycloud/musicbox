@@ -6,6 +6,22 @@ This project maintains full compatibility with the original Python [NetEase-Musi
 
 ---
 
+## Screenshots
+
+### Now Playing & Aligned Track List
+
+![Now Playing TUI](https://raw.githubusercontent.com/ohmycloud/musicbox/main/assets/tui-playing.png)
+
+### Main Menu (Minimalist Idle View)
+
+![Main Menu TUI](https://raw.githubusercontent.com/ohmycloud/musicbox/main/assets/tui-main.png)
+
+### Featured Playlists & Fuzzy Search
+
+![Playlists and Fuzzy Search TUI](https://raw.githubusercontent.com/ohmycloud/musicbox/main/assets/tui-playlists.png)
+
+---
+
 ## Features
 
 - **Single Static Binary, Zero Runtime Dependencies**: Built-in pure-Rust audio decoding (`rodio` + `symphonia`) plays MP3 and lossless FLAC / Hi-Res (up to 192kHz/24bit) out of the box without needing `mpg123` or `mpv`, with native `seek` and volume control.
@@ -36,7 +52,7 @@ This installs the `musicbox` executable into `~/.cargo/bin/musicbox`.
 ### Build from Source
 
 ```bash
-git clone https://github.com/darknessomi/musicbox.git
+git clone https://github.com/ohmycloud/musicbox.git
 cd musicbox
 
 # Install globally as `musicbox`

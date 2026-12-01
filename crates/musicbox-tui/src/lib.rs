@@ -22,6 +22,13 @@ pub async fn run_tui(paths: AppPaths) -> anyhow::Result<()> {
     let mut app = App::new(paths).await?;
     let mouse = app.config.mouse_movement();
 
+    // Route panics (including caught panics from third-party decoders) to tracing logs
+    // instead of stderr so raw panic text never corrupts the alternate-screen TUI.
+    let prev_hook = std::panic::take_hook();
+    std::panic::set_hook(Box::new(|info| {
+        tracing::error!("panic intercepted while TUI active: {info}");
+    }));
+
     enable_raw_mode()?;
     let mut stdout = io::stdout();
     execute!(stdout, EnterAlternateScreen)?;
@@ -41,6 +48,7 @@ pub async fn run_tui(paths: AppPaths) -> anyhow::Result<()> {
     }
     let _ = execute!(terminal.backend_mut(), LeaveAlternateScreen);
     let _ = terminal.show_cursor();
+    std::panic::set_hook(prev_hook);
 
     res
 }

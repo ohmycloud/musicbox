@@ -1,5 +1,6 @@
 use std::fs::{File, OpenOptions};
 use std::io::{self, Read, Seek, SeekFrom, Write};
+use std::panic::{AssertUnwindSafe, catch_unwind};
 use std::path::PathBuf;
 use std::sync::atomic::{AtomicBool, Ordering};
 use std::sync::{Arc, Condvar, Mutex, mpsc};
@@ -94,9 +95,14 @@ impl Seek for ProgressiveReader {
                 st = cvar.wait(st).unwrap();
             }
             if st.cancelled {
-                return Ok(self.pos);
+                return Err(io::Error::new(
+                    io::ErrorKind::Interrupted,
+                    "playback cancelled",
+                ));
             }
-            self.pos = target_u64.min(st.written);
+            // Match POSIX File::seek semantics: never silently clamp to `written`,
+            // because Symphonia treats mismatched seek return offsets as fatal SeekError.
+            self.pos = target_u64;
         }
         self.file.seek(SeekFrom::Start(self.pos))
     }
@@ -223,25 +229,33 @@ fn audio_worker_loop(
 
                 let decode_res: std::result::Result<(u32, Option<Duration>), String> = match source {
                     WorkerSource::LocalFile(path) => match File::open(&path) {
-                        Ok(f) => match Decoder::new(std::io::BufReader::new(f)) {
-                            Ok(dec) => {
+                        Ok(f) => match catch_unwind(AssertUnwindSafe(|| {
+                            Decoder::new(std::io::BufReader::new(f))
+                        })) {
+                            Ok(Ok(dec)) => {
                                 let sr = dec.sample_rate();
                                 let dur = dec.total_duration();
                                 sink.append(dec);
                                 Ok((sr, dur))
                             }
-                            Err(e) => Err(format!("decode local file failed: {e}")),
+                            Ok(Err(e)) => Err(format!("本地音频解码失败: {e}")),
+                            Err(_) => Err("本地音频解码失败（音频文件头异常或格式不受支持）".into()),
                         },
-                        Err(e) => Err(format!("open local file failed: {e}")),
+                        Err(e) => Err(format!("打开本地音频失败: {e}")),
                     },
-                    WorkerSource::Progressive(reader) => match Decoder::new(reader) {
-                        Ok(dec) => {
+                    WorkerSource::Progressive(reader) => match catch_unwind(AssertUnwindSafe(|| {
+                        Decoder::new(reader)
+                    })) {
+                        Ok(Ok(dec)) => {
                             let sr = dec.sample_rate();
                             let dur = dec.total_duration();
                             sink.append(dec);
                             Ok((sr, dur))
                         }
-                        Err(e) => Err(format!("decode stream failed: {e}")),
+                        Ok(Err(e)) => Err(format!("音频解码失败（可能受版权限制或格式异常）: {e}")),
+                        Err(_) => {
+                            Err("音频解码失败（可能受版权限制或文件头异常，无法播放）".into())
+                        }
                     },
                 };
 
@@ -367,9 +381,28 @@ impl AudioBackend for NativeBackend {
                 .timeout(Duration::from_secs(120))
                 .send()
                 .await
-                .map_err(|e| PlayerError::Api(format!("stream request failed: {e}")))?
+                .map_err(|e| PlayerError::Api(format!("音频请求失败: {e}")))?
                 .error_for_status()
-                .map_err(|e| PlayerError::Api(format!("stream HTTP error: {e}")))?;
+                .map_err(|e| PlayerError::Api(format!("音频链接不可用: {e}")))?;
+
+            // NetEase outer fallback URLs redirect copyrighted/VIP tracks to an HTML /404 page with HTTP 200.
+            let final_path = resp.url().path().to_ascii_lowercase();
+            let content_type = resp
+                .headers()
+                .get(reqwest::header::CONTENT_TYPE)
+                .and_then(|v| v.to_str().ok())
+                .unwrap_or("")
+                .to_ascii_lowercase();
+            if final_path.ends_with("/404")
+                || content_type.starts_with("text/")
+                || content_type.contains("html")
+                || content_type.contains("json")
+                || content_type.contains("xml")
+            {
+                return Err(PlayerError::Api(
+                    "该歌曲受版权限制或无可用音源，无法播放".into(),
+                ));
+            }
 
             let content_len = resp.content_length();
             let temp = Arc::new(NamedTempFile::new()?);
@@ -453,15 +486,20 @@ impl AudioBackend for NativeBackend {
 
             // Wait briefly for initial audio header bytes (~64KB or EOF) before handing to decoder
             let wait_state = state.clone();
-            tokio::task::spawn_blocking(move || {
+            let initial_written = tokio::task::spawn_blocking(move || {
                 let (lock, cvar) = &*wait_state;
                 let mut st = lock.lock().unwrap();
                 while st.written < 65_536 && !st.finished && !st.cancelled {
                     st = cvar.wait(st).unwrap();
                 }
+                st.written
             })
             .await
             .map_err(|e| PlayerError::Api(e.to_string()))?;
+
+            if initial_written == 0 {
+                return Err(PlayerError::Api("音频数据为空，可能受版权限制".into()));
+            }
 
             WorkerSource::Progressive(ProgressiveReader {
                 file: read_file,
