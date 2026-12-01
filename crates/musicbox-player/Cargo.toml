@@ -1,0 +1,28 @@
+[package]
+name = "netease-musicbox-player"
+description = "Audio playback engine with native Symphonia/Rodio, mpv IPC, and mpg123 backends for netease-musicbox"
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+license.workspace = true
+repository.workspace = true
+readme.workspace = true
+keywords.workspace = true
+categories.workspace = true
+
+[dependencies]
+musicbox-core.workspace = true
+tokio.workspace = true
+tokio-util.workspace = true
+futures-util.workspace = true
+async-trait.workspace = true
+thiserror.workspace = true
+tracing.workspace = true
+serde.workspace = true
+serde_json.workspace = true
+reqwest.workspace = true
+rand.workspace = true
+tempfile.workspace = true
+rodio.workspace = true
+notify-rust.workspace = true
+url.workspace = true

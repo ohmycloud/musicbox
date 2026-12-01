@@ -1,0 +1,77 @@
+[workspace]
+resolver = "2"
+members = [
+    "crates/musicbox-core",
+    "crates/musicbox-player",
+    "crates/musicbox-daemon",
+    "crates/musicbox-tui",
+    "crates/musicbox-cli",
+]
+
+[workspace.package]
+version = "0.5.3"
+edition = "2024"
+rust-version = "1.85"
+license = "MIT"
+repository = "https://github.com/ohmycloud/musicbox"
+readme = "README.md"
+keywords = ["netease", "music", "musicbox", "tui", "cli"]
+categories = ["command-line-utilities", "multimedia::audio"]
+
+[workspace.dependencies]
+musicbox-core = { package = "netease-musicbox-core", path = "crates/musicbox-core", version = "0.5.3" }
+musicbox-player = { package = "netease-musicbox-player", path = "crates/musicbox-player", version = "0.5.3" }
+musicbox-daemon = { package = "netease-musicbox-daemon", path = "crates/musicbox-daemon", version = "0.5.3" }
+musicbox-tui = { package = "netease-musicbox-tui", path = "crates/musicbox-tui", version = "0.5.3" }
+
+tokio = { version = "1", features = ["full"] }
+tokio-util = { version = "0.7", features = ["codec"] }
+futures-util = { version = "0.3", features = ["sink"] }
+async-trait = "0.1"
+thiserror = "2"
+anyhow = "1"
+tracing = "0.1"
+tracing-subscriber = { version = "0.3", features = ["env-filter"] }
+tracing-appender = "0.2"
+
+serde = { version = "1", features = ["derive"] }
+serde_json = "1"
+
+reqwest = { version = "0.12", default-features = false, features = [
+    "rustls-tls",
+    "cookies",
+    "gzip",
+    "deflate",
+    "json",
+    "stream",
+    "socks",
+] }
+url = "2"
+moka = { version = "0.12", features = ["future"] }
+
+aes = "0.8"
+cbc = "0.1"
+ecb = "0.1"
+cipher = { version = "0.4", features = ["block-padding", "alloc"] }
+md-5 = "0.10"
+num-bigint = "0.4"
+base64 = "0.22"
+hex = "0.4"
+flate2 = "1"
+rand = "0.8"
+
+rustix = { version = "1", features = ["fs", "process"] }
+tempfile = "3"
+
+rodio = { version = "0.20", default-features = false, features = ["symphonia-all"] }
+notify-rust = "4"
+
+clap = { version = "4", features = ["derive", "env", "wrap_help"] }
+ratatui = "0.29"
+crossterm = { version = "0.28", features = ["event-stream"] }
+unicode-width = "0.2"
+unicode-segmentation = "1"
+nucleo-matcher = "0.3"
+qrcode = "0.14"
+
+wiremock = "0.6"

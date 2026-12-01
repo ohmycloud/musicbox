@@ -1,0 +1,38 @@
+[package]
+name = "netease-musicbox-core"
+description = "Core NetEase Cloud Music API client, WeAPI/EAPI crypto, storage, and LRC parser for netease-musicbox"
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+license.workspace = true
+repository.workspace = true
+readme.workspace = true
+keywords.workspace = true
+categories.workspace = true
+
+[dependencies]
+tokio.workspace = true
+thiserror.workspace = true
+tracing.workspace = true
+serde.workspace = true
+serde_json.workspace = true
+reqwest.workspace = true
+url.workspace = true
+moka.workspace = true
+aes.workspace = true
+cbc.workspace = true
+ecb.workspace = true
+cipher.workspace = true
+md-5.workspace = true
+num-bigint.workspace = true
+base64.workspace = true
+hex.workspace = true
+flate2.workspace = true
+rand.workspace = true
+rustix.workspace = true
+tempfile.workspace = true
+nucleo-matcher.workspace = true
+qrcode.workspace = true
+
+[dev-dependencies]
+wiremock.workspace = true

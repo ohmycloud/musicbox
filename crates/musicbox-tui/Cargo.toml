@@ -1,0 +1,25 @@
+[package]
+name = "netease-musicbox-tui"
+description = "Interactive Ratatui terminal user interface for netease-musicbox"
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+license.workspace = true
+repository.workspace = true
+readme.workspace = true
+keywords.workspace = true
+categories.workspace = true
+
+[dependencies]
+musicbox-core.workspace = true
+musicbox-player.workspace = true
+tokio.workspace = true
+tokio-util.workspace = true
+futures-util.workspace = true
+anyhow.workspace = true
+tracing.workspace = true
+serde_json.workspace = true
+ratatui.workspace = true
+crossterm.workspace = true
+unicode-width.workspace = true
+unicode-segmentation.workspace = true
